@@ -595,12 +595,6 @@ jobs:
 
           # We want to use bundled Boost for static linking.
           brew uninstall boost
-
-          # We want to use bundled simdjson. Homebrew's simdjson is
-          # installed as a dependency of node and its headers in
-          # /usr/local/include are picked up instead of the bundled
-          # ones on Intel macOS, which mixes simdjson versions.
-          brew uninstall --ignore-dependencies simdjson || :
       - name: Setup ccache
         run: |
           ci/scripts/ccache_setup.sh
@@ -624,6 +618,8 @@ jobs:
           # include path. So we disable -Werror to avoid build error
           # by warnings from packages installed by Homebrew.
           export BUILD_WARNING_LEVEL=PRODUCTION
+          # Keep /usr/local/include from shadowing bundled headers on Intel macOS.
+          export SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
           LIBIODBC_DIR="$(brew --cellar libiodbc)/$(brew list --versions libiodbc | awk '{print $2}')"
           ODBC_INCLUDE_DIR=$LIBIODBC_DIR/include
           export ARROW_CMAKE_ARGS="-DODBC_INCLUDE_DIR=$ODBC_INCLUDE_DIR"
